@@ -1,5 +1,19 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+/* Tells the browser to automatically match the system or app theme */
 
+:root {
+    color-scheme: light dark;
+}
+
+/* If you use a specific class for your light theme (e.g., <body class="light-theme">) */
+body.light-theme input[type="date"] {
+    color-scheme: light;
+}
+
+/* If you use a specific class for your dark theme (e.g., <body class="dark-theme">) */
+body.dark-theme input[type="date"] {
+    color-scheme: dark;
+}
 /* Safe typography - applies Inter to text tags only */
 body, p, span, h1, h2, h3, h4, h5, h6, a, button, input, label, li, strong {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -840,4 +854,474 @@ body.light-theme .rx-list-container {
 .dark-inner-btn:hover {
     background: var(--surface-hover) !important;
     border-color: var(--accent-primary) !important;
+}
+
+/* ==========================================================================
+   Booking Modal & Slot Styling
+   ========================================================================== */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+/* ==========================================================================
+   Modal Card & Booking Slots (Dark Mode Default)
+   ========================================================================== */
+.modal-card {
+    background: #181824;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    width: 90%;
+    max-width: 380px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+
+.slots-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.slot-btn {
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+}
+
+/* Available Slot */
+.slot-btn.available {
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.slot-btn.available:hover, 
+.slot-btn.selected {
+    background: #8b5cf6;
+    border-color: #8b5cf6;
+    color: #ffffff !important;
+}
+
+/* Booked Slot (Disabled / Red-Grey) */
+.slot-btn.booked {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+/* Force Inter font on modal inputs, time slot buttons, and confirm button */
+.modal-card,
+.modal-card input,
+.modal-card button,
+.slot-btn,
+#confirm-booking-btn {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+/* ==========================================================================
+   Light Mode Overrides
+   ========================================================================== */
+body.light-mode .modal-card,
+body.light-theme .modal-card,
+[data-theme="light"] .modal-card {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: #111827;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+body.light-mode .modal-card h3,
+body.light-theme .modal-card h3,
+[data-theme="light"] .modal-card h3 {
+    color: #111827 !important;
+}
+
+body.light-mode .modal-card input,
+body.light-theme .modal-card input,
+[data-theme="light"] .modal-card input {
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    color: #111827;
+}
+
+body.light-mode .slot-btn.available,
+body.light-theme .slot-btn.available,
+[data-theme="light"] .slot-btn.available {
+    background: #f9fafb;
+    color: #1f2937;
+    border-color: #e5e7eb;
+}
+
+body.light-theme #appointment-date,
+body.light-mode #appointment-date {
+    background: #f3f4f6 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+}
+
+/* ==========================================================================
+   Time Slot Hover & Selected Contrast Fix
+   ========================================================================== */
+.slot-btn.available:hover {
+    background: rgba(139, 92, 246, 0.15) !important;
+    border-color: #8b5cf6 !important;
+    color: #6d28d9 !important;
+}
+
+.slot-btn.selected {
+    background: #8b5cf6 !important;
+    border-color: #8b5cf6 !important;
+    color: #ffffff !important;
+}
+
+body.light-theme .slot-btn.available:hover,
+body.light-mode .slot-btn.available:hover {
+    background: #f3e8ff !important;
+    border-color: #7c3aed !important;
+    color: #6d28d9 !important;
+}
+
+body.light-theme .slot-btn.selected,
+body.light-mode .slot-btn.selected {
+    background: #8b5cf6 !important;
+    border-color: #7c3aed !important;
+    color: #ffffff !important;
+}
+
+#booking-facility-subtitle {
+    color: #8b5cf6 !important;
+}
+
+body.light-theme #booking-facility-subtitle,
+body.light-mode #booking-facility-subtitle {
+    color: #7c3aed !important;
+}
+
+/* ==========================================================================
+   Text Inquiry Modal & Theme Fixes
+   ========================================================================== */
+#text-inquiry-modal,
+#text-inquiry-modal input,
+#text-inquiry-modal select,
+#text-inquiry-modal textarea,
+#text-inquiry-modal button {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+#text-inquiry-modal .inquiry-input {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    outline: none;
+}
+
+#text-inquiry-modal .inquiry-input:focus {
+    border-color: #8b5cf6;
+}
+
+#text-inquiry-modal option {
+    background: #181824;
+    color: #ffffff;
+}
+
+#close-text-modal:hover {
+    color: #ffffff !important;
+}
+
+body.light-theme #close-text-modal:hover,
+body.light-mode #close-text-modal:hover {
+    color: #111827 !important;
+}
+
+body.light-theme #text-inquiry-modal .inquiry-input,
+body.light-mode #text-inquiry-modal .inquiry-input {
+    background: #f3f4f6 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+}
+
+body.light-theme #text-inquiry-modal option,
+body.light-mode #text-inquiry-modal option {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+body.light-theme #inquiry-success-subtitle,
+body.light-mode #inquiry-success-subtitle {
+    color: #4b5563 !important;
+}
+
+/* ==========================================================================
+   Emergency Contacts Proportions & Styling Fix
+   ========================================================================== */
+#emergency-modal .modal-card {
+    background: #181824;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 22px;
+    width: 90%;
+    max-width: 420px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+}
+
+.emergency-contact-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    text-decoration: none;
+    color: #ffffff;
+    transition: all 0.2s ease;
+}
+
+.emergency-contact-item:hover {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.3);
+    transform: translateY(-1px);
+}
+
+.emergency-icon-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.call-badge {
+    background: #ef4444;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+}
+
+body.light-theme #emergency-modal .modal-card,
+body.light-mode #emergency-modal .modal-card {
+    background: #ffffff !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1) !important;
+}
+
+body.light-theme .emergency-contact-item,
+body.light-mode .emergency-contact-item {
+    background: #f9fafb !important;
+    border: 1px solid #e5e7eb !important;
+    color: #1f2937 !important;
+}
+
+body.light-theme .emergency-contact-item:hover,
+body.light-mode .emergency-contact-item:hover {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+}
+
+/* ==========================================================================
+   Action Card Hover Fix
+   ========================================================================== */
+.quick-actions-grid .action-card:hover,
+#home-book-btn:hover {
+    border: 1px solid rgba(147, 177, 227, 0.6) !important;
+    background: rgba(59, 130, 246, 0.08) !important;
+    transform: translateY(-2px) !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+#home-emergency-btn:hover {
+    border: 1px solid rgba(232, 108, 108, 0.6) !important;
+    background: rgba(239, 68, 68, 0.08) !important;
+    transform: translateY(-2px) !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+/* ==========================================================================
+   Facility Search & Selector Styles
+   ========================================================================== */
+.facility-option-item {
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.facility-option-item:hover {
+    background: rgba(139, 92, 246, 0.12);
+    border-color: #8b5cf6;
+    transform: translateY(-1px);
+}
+
+.selector-input-box {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    outline: none;
+}
+
+.selector-input-box:focus {
+    border-color: #8b5cf6;
+}
+
+body.light-theme .facility-option-item,
+body.light-mode .facility-option-item {
+    background: #f9fafb !important;
+    border: 1px solid #e5e7eb !important;
+    color: #1f2937 !important;
+}
+
+body.light-theme .facility-option-item:hover,
+body.light-mode .facility-option-item:hover {
+    background: #f5f3ff !important;
+    border-color: #8b5cf6 !important;
+}
+
+body.light-theme .selector-input-box,
+body.light-mode .selector-input-box {
+    background: #f3f4f6 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+}
+
+/* Expand outer container & inner card to full width */
+.upcoming-card,
+.appointments-card,
+#upcoming-appointments-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+/* Appointment list item full-width layout */
+.appointment-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    margin-top: 12px;
+    box-sizing: border-box;
+}
+
+/* Light mode support */
+body.light-theme .appointment-item,
+body.light-mode .appointment-item {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+}
+
+/* Date badge styling */
+.appointment-date-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(139, 92, 246, 0.2);
+    border-radius: 8px;
+    padding: 6px 12px;
+    min-width: 44px;
+}
+
+.appointment-date-badge .month {
+    font-size: 10px;
+    font-weight: 700;
+    color: #8b5cf6;
+    text-transform: uppercase;
+}
+
+.appointment-date-badge .day {
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+body.light-theme .appointment-date-badge .day,
+body.light-mode .appointment-date-badge .day {
+    color: #0f172a;
+}
+
+/* Details column styling */
+.appointment-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.appointment-info .time {
+    font-weight: 600;
+    font-size: 13px;
+    color: #ffffff;
+}
+
+body.light-theme .appointment-info .time,
+body.light-mode .appointment-info .time {
+    color: #0f172a;
+}
+
+.appointment-info .location-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+/* Prevent Upcoming Appointments squishing */
+.bento-timeline {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+}
+
+.bento-timeline .timeline-item {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 14px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.bento-timeline .timeline-details {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+
+.bento-timeline .timeline-details .subtle {
+    white-space: nowrap !important;
 }
