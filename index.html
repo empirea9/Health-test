@@ -91,9 +91,7 @@
 
                     <!-- MESSAGES POPOVER -->
                     <div class="popover-container">
-                        <button class="topbar-action popover-toggle" id="msg-btn" type="button" aria-label="Messaging">
-                            <span class="material-symbols-rounded" aria-hidden="true">chat_bubble</span>
-                        </button>
+            
                         <div class="popover-panel" id="msg-panel" aria-hidden="true">
                             <p class="eyebrow">Recent Messages</p>
                             <div class="activity-list">
@@ -167,24 +165,42 @@
                                 <div class="clustered-chart-track" id="home-main-chart"></div>
                             </div>
                         </div>
-                        <div class="action-btn-stack one-third-panel">
-                            <button class="action-card-btn route-btn" data-target="view-maps">
-                                <div class="btn-icon bg-app-alpha"><span class="material-symbols-rounded">map</span></div>
-                                <span class="btn-label">Book Appointments</span>
-                            </button>
-                            <button class="action-card-btn route-btn" data-target="view-meds">
-                                <div class="btn-icon bg-med-alpha"><span class="material-symbols-rounded">pill</span></div>
-                                <span class="btn-label">Order Medicines</span>
-                            </button>
-                            <button class="action-card-btn route-btn" data-target="view-docs">
-                                <div class="btn-icon bg-test-alpha"><span class="material-symbols-rounded">description</span></div>
-                                <span class="btn-label">View Reports</span>
-                            </button>
-                            <button class="action-card-btn" id="contact-doc-btn">
-                                <div class="btn-icon bg-neutral-alpha"><span class="material-symbols-rounded">chat_bubble</span></div>
-                                <span class="btn-label">Contact Doctor</span>
-                            </button>
-                        </div>
+                        <!-- REPLACE THIS BLOCK -->
+<div class="action-btn-stack one-third-panel">
+    
+    <!-- 1. Book Appointments -->
+    <button class="action-card-btn" id="home-book-btn">
+        <div class="btn-icon bg-app-alpha">
+            <span class="material-symbols-rounded">calendar_month</span>
+        </div>
+        <span class="btn-label">Book Appointments</span>
+    </button>
+
+    <!-- 2. Order Medicines -->
+    <button class="action-card-btn route-btn" data-target="view-meds" id="home-meds-btn">
+        <div class="btn-icon bg-med-alpha">
+            <span class="material-symbols-rounded">pill</span>
+        </div>
+        <span class="btn-label">Order Medicines</span>
+    </button>
+
+    <!-- 3. View Reports -->
+    <button class="action-card-btn route-btn" data-target="view-docs" id="home-reports-btn">
+        <div class="btn-icon bg-test-alpha">
+            <span class="material-symbols-rounded">description</span>
+        </div>
+        <span class="btn-label">View Reports</span>
+    </button>
+
+    <!-- 4. Emergency Contacts (Replaced Message Now) -->
+    <button class="action-card-btn" id="home-emergency-btn" style="border: 1px solid rgba(239, 68, 68, 0.4);">
+        <div class="btn-icon" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">
+            <span class="material-symbols-rounded">e911_emergency</span>
+        </div>
+        <span class="btn-label" style="color: #ef4444; font-weight: 700;">Emergency Contacts</span>
+    </button>
+
+</div>
                     </section>
 
                     <section class="naked-row second-row-wrapper">
@@ -230,29 +246,8 @@
                         <!-- Middle Bento -->
                         <div class="panel middle-flex-panel bento-panel">
                             <div class="bento-grid">
-                                <!-- Message Card -->
-                                <article class="bento-card message-card">
-                                    <div class="message-header">
-                                        <div class="doctor-avatar">DC</div>
-                                        <div class="sender-info">
-                                            <strong>Dr. Carter</strong>
-                                            <span class="subtle">Primary Care • Aug 15</span>
-                                        </div>
-                                    </div>
-                                    <div class="message-body">
-                                        <p>"Your latest blood panel looks perfect. Vitals are completely stable. No changes needed to your routine, keep it up!"</p>
-                                    </div>
-                                    <div class="message-footer">
-                                        <form class="reply-input-wrapper" onsubmit="event.preventDefault();">
-                                            <input type="text" class="reply-input" placeholder="Reply..." aria-label="Reply to message">
-                                            <button class="reply-submit-btn" type="submit" aria-label="Send reply">
-                                                <span class="material-symbols-rounded">subdirectory_arrow_left</span>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </article>
-
-                                <!-- Timeline -->
+            
+                             <!-- Timeline -->
                                 <div class="bento-card timeline-card">
                                     <div class="timeline-header">
                                         <h3>Upcoming Appointments</h3>
@@ -291,10 +286,7 @@
                                                 <span class="material-symbols-rounded">add</span>
                                             </div>
                                         </a>
-                                        <button class="add-appointment-btn">
-                                            <span class="material-symbols-rounded">add</span>
-                                            Schedule New
-                                        </button>
+                                        
                                     </div>
                                 </div>
                             </div>
@@ -633,5 +625,543 @@
     </div>
 
     <script src="js/scripts.js"></script>
+   <!-- Booking Calendar Modal -->
+<div id="booking-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 id="booking-facility-title" style="margin: 0;">Book Appointment</h3>
+            <button id="close-booking-modal" style="background: none; border: none; color: #8b949e; font-size: 20px; cursor: pointer;">✕</button>
+        </div>
+
+        <!-- NEW: Dynamic Facility Name Subtitle -->
+        <p id="booking-facility-subtitle" style="font-size: 13px; font-weight: 700; color: #8b5cf6; margin: 6px 0 2px 0;">
+            Facility: Campus Health Center
+        </p>
+        
+        <p style="font-size: 12px; color: #9ca3af; margin: 0 0 16px 0;">Select a date and available time slot.</p>
+
+        <!-- Date Selector -->
+        <label style="display: block; font-size: 12px; font-weight: 600; color: #d1d5db; margin-bottom: 6px;">Select Date</label>
+        <input type="date" id="appointment-date" style="width: 100%; padding: 10px; border-radius: 8px; font-family: inherit; margin-bottom: 12px; box-sizing: border-box;">
+
+        <!-- Status Alerts -->
+        <div id="past-day-warning" style="display: none; padding: 10px; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 6px; color: #f87171; font-size: 12px; margin-bottom: 12px;">
+            ⚠️ Invalid date. You cannot select a past date.
+        </div>
+        <div id="closed-day-warning" style="display: none; padding: 10px; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 6px; color: #f87171; font-size: 12px; margin-bottom: 12px;">
+            ⚠️ Facility is <strong>CLOSED</strong> on Sundays. Please select a weekday.
+        </div>
+
+        <!-- Available Time Slots -->
+        <label style="display: block; font-size: 12px; font-weight: 600; color: #d1d5db; margin-bottom: 6px;">Available Time Slots</label>
+        <div id="time-slots-grid" class="slots-grid">
+            <button class="slot-btn available">09:00 AM</button>
+            <button class="slot-btn booked" disabled>10:30 AM </button>
+            <button class="slot-btn available">01:00 PM</button>
+            <button class="slot-btn booked" disabled>03:00 PM </button>
+            <button class="slot-btn available">04:30 PM</button>
+        </div>
+
+        <!-- Action Button -->
+        <button id="confirm-booking-btn" style="width: 100%; margin-top: 18px; padding: 12px; background: #8b5cf6; border: none; border-radius: 8px; color: #fff; font-weight: 700; cursor: pointer;" disabled>
+            Confirm Appointment
+        </button>
+    </div>
+</div>
+        <!-- Scripts -->
+        <script src="js/scripts.js"></script>
+       <!-- Text Inquiry Modal -->
+<div id="text-inquiry-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+        
+        <!-- Header Row (Title & Close Button) -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
+            <div>
+                <h3 style="margin: 0; font-size: 20px; font-weight: 700;">Send a Question</h3>
+                <p id="text-facility-subtitle" style="font-size: 13px; font-weight: 700; color: #8b5cf6; margin: 4px 0 0 0;">
+                    To: Bagru Nursing Home
+                </p>
+            </div>
+            <!-- Working Close Button -->
+            <button type="button" id="close-text-modal" style="background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; padding: 4px; color: #8b949e;">✕</button>
+        </div>
+
+        <p style="font-size: 12px; color: #9ca3af; margin: 6px 0 16px 0;">Have a query? Ask the care team directly.</p>
+
+        <!-- Form -->
+        <form id="inquiry-form">
+            <!-- Topic Selection -->
+            <div style="margin-bottom: 14px;">
+                <label style="display: block; font-size: 13px; font-weight: 700; color: #8b5cf6; margin-bottom: 6px;">Topic / Category</label>
+                <select id="inquiry-category" class="inquiry-input" style="width: 100%; padding: 10px 12px; border-radius: 8px; font-family: inherit; box-sizing: border-box;">
+                    <option value="General Question">General Question</option>
+                    <option value="Insurance">Insurance & Coverage</option>
+                    <option value="Services & Timings">Services & Operating Hours</option>
+                    <option value="Prescription Inquiry">Prescription / Report Query</option>
+                </select>
+            </div>
+
+            <!-- Message Textarea -->
+            <div style="margin-bottom: 18px;">
+                <label style="display: block; font-size: 13px; font-weight: 700; color: #8b5cf6; margin-bottom: 6px;">Your Message</label>
+                <textarea id="inquiry-message" rows="4" placeholder="Type your question here..." required class="inquiry-input" style="width: 100%; padding: 10px 12px; border-radius: 8px; resize: none; box-sizing: border-box; font-family: inherit;"></textarea>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="send-inquiry-submit-btn" style="width: 100%; padding: 12px; background: #8b5cf6; border: none; border-radius: 8px; color: #fff; font-weight: 700; font-family: inherit; cursor: pointer;">
+                Send Question
+            </button>
+        </form>
+
+        <!-- Success Banner -->
+        <div id="inquiry-success-banner" style="display: none; padding: 14px; background: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; border-radius: 8px; text-align: center; margin-top: 12px;">
+            <p style="font-size: 13px; font-weight: 700; color: #22c55e; margin: 0;">✓ Message Sent Successfully!</p>
+            <p id="inquiry-success-subtitle" style="font-size: 11px; margin: 4px 0 0 0;">The medical team will respond shortly.</p>
+        </div>
+
+    </div>
+</div>
+
+<!-- Emergency Contacts Modal -->
+<div id="emergency-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+        
+        <!-- Header Row -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+            <div>
+                <h3 style="margin: 0; font-size: 20px; font-weight: 700; color: #ef4444; display: flex; align-items: center; gap: 8px;">
+                    <span class="material-symbols-rounded" style="font-size: 22px;">emergency</span> Emergency Contacts
+                </h3>
+                <p id="emergency-facility-subtitle" style="font-size: 13px; font-weight: 600; color: #9ca3af; margin: 4px 0 0 0;">
+                    Nearest: Campus Health Center
+                </p>
+            </div>
+            <button type="button" id="close-emergency-modal" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #8b949e; padding: 4px;">✕</button>
+        </div>
+
+        <p style="font-size: 12px; color: #9ca3af; margin: 8px 0 16px 0;">Tap any contact below to initiate an immediate call.</p>
+
+        <!-- Contact Options List -->
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            
+            <!-- Ambulance -->
+            <a href="tel:102" class="emergency-contact-item">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="emergency-icon-circle">
+                        <span class="material-symbols-rounded" style="font-size: 20px; color: #ef4444;">ambulance</span>
+                    </div>
+                    <div>
+                        <strong style="display: block; font-size: 14px; font-weight: 600;">Ambulance Dispatch</strong>
+                        <span style="font-size: 11px; color: #9ca3af;">24/7 National Emergency Hotline</span>
+                    </div>
+                </div>
+                <span class="call-badge">Call 102</span>
+            </a>
+
+            <!-- Selected Hospital Desk -->
+            <a href="tel:1800123456" id="facility-direct-call" class="emergency-contact-item">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="emergency-icon-circle">
+                        <span class="material-symbols-rounded" style="font-size: 20px; color: #ef4444;">local_hospital</span>
+                    </div>
+                    <div>
+                        <strong id="emergency-hospital-name" style="display: block; font-size: 14px; font-weight: 600;">Selected Facility Desk</strong>
+                        <span style="font-size: 11px; color: #9ca3af;">Emergency Casualty Desk</span>
+                    </div>
+                </div>
+                <span class="call-badge">Call Desk</span>
+            </a>
+
+            <!-- Trauma & Medical Helpline -->
+            <a href="tel:108" class="emergency-contact-item">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="emergency-icon-circle">
+                        <span class="material-symbols-rounded" style="font-size: 20px; color: #ef4444;">bolt</span>
+                    </div>
+                    <div>
+                        <strong style="display: block; font-size: 14px; font-weight: 600;">Trauma & Medical Helpline</strong>
+                        <span style="font-size: 11px; color: #9ca3af;">Rapid Response Hotline</span>
+                    </div>
+                </div>
+                <span class="call-badge">Call 108</span>
+            </a>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- Facility Search & Selector Modal -->
+<div id="facility-selector-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+        
+        <!-- Header Row -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+            <div>
+                <h3 style="margin: 0; font-size: 20px; font-weight: 700;">Select Healthcare Center</h3>
+                <p style="font-size: 13px; color: #9ca3af; margin: 4px 0 0 0;">Search or choose a center to book your appointment.</p>
+            </div>
+            <button type="button" id="close-facility-selector" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #8b949e; padding: 4px;">✕</button>
+        </div>
+
+        <!-- Search Input -->
+        <div style="margin-bottom: 14px;">
+            <input type="text" id="facility-search-input" placeholder="Search hospital or center..." class="selector-input-box" style="width: 100%; padding: 10px 12px; border-radius: 8px; font-family: inherit; box-sizing: border-box;">
+        </div>
+
+       <!-- Healthcare Centers List (8km Radius around Jaipur) -->
+<div id="facility-list-container" style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; padding-right: 4px;">
+
+    <div class="facility-option-item" data-name="Soni Manipal Hospital">
+        <strong style="font-size: 14px;">Soni Manipal Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="ALCS: Cosmetic Surgery, Hair Transplant & Laser Clinic in Jaipur">
+        <strong style="font-size: 14px;">ALCS: Cosmetic Surgery, Hair Transplant & Laser Clinic in Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Civil Lines</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Prakritik Chikitsalaya">
+        <strong style="font-size: 14px;">Prakritik Chikitsalaya</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Santokba Durlabhji Memorial Hospital">
+        <strong style="font-size: 14px;">Santokba Durlabhji Memorial Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="ESIC Hospital">
+        <strong style="font-size: 14px;">ESIC Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Saket Hospital">
+        <strong style="font-size: 14px;">Saket Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Mansarovar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Goverment Rukmani Devi Japuria Hospital">
+        <strong style="font-size: 14px;">Goverment Rukmani Devi Japuria Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Government Emergency</span>
+    </div>
+
+    <div class="facility-option-item" data-name="MNIT college Dispensary">
+        <strong style="font-size: 14px;">MNIT college Dispensary</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • MNIT</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Apex Hospitals Pvt Ltd">
+        <strong style="font-size: 14px;">Apex Hospitals Pvt Ltd</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Malviya Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="SDMH">
+        <strong style="font-size: 14px;">SDMH</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="soni hospital">
+        <strong style="font-size: 14px;">soni hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="jaipur dental hospital">
+        <strong style="font-size: 14px;">Jaipur Dental Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital / Dental • Mo-Su 10:00-20:00</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Sawai Man Singh Hospital, Jaipur">
+        <strong style="font-size: 14px;">Sawai Man Singh Hospital, Jaipur (SMS Hospital)</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Emergency Service</span>
+    </div>
+
+    <div class="facility-option-item" data-name="SMS Trauma Center">
+        <strong style="font-size: 14px;">SMS Trauma Center</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Emergency Speciality</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Jeevan Jyoti">
+        <strong style="font-size: 14px;">Jeevan Jyoti</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Mo-Su 09:30-12:59</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Face kraft - Centre for advanced dentistry">
+        <strong style="font-size: 14px;">Face kraft - Centre for advanced dentistry</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Dental & Maxillofacial Surgery</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Dr. Ramani's Dental Practice">
+        <strong style="font-size: 14px;">Dr. Ramani's Dental Practice</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Dentist • Orthodontics Specialist</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Sanjavani hospital">
+        <strong style="font-size: 14px;">Sanjavani hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Asopa Hospital">
+        <strong style="font-size: 14px;">Asopa Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Ajmer Road</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Shalby Multi-Specialty Hospital, Jaipur">
+        <strong style="font-size: 14px;">Shalby Multi-Specialty Hospital, Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Sharad Hospital">
+        <strong style="font-size: 14px;">Sharad Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Shyam Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="R.P. Memorial Hospital">
+        <strong style="font-size: 14px;">R.P. Memorial Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Jawahar Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Sharda General Hospital">
+        <strong style="font-size: 14px;">Sharda General Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Mansarovar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="R.A.G. Hospital">
+        <strong style="font-size: 14px;">R.A.G. Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Mansarovar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Sharma Hospital, Jaipur">
+        <strong style="font-size: 14px;">Sharma Hospital, Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Adarsh Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="R.G.S Eye Centre and Retina Foundation">
+        <strong style="font-size: 14px;">R.G.S Eye Centre and Retina Foundation</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Speciality Eye Care</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Bani Park Hospital">
+        <strong style="font-size: 14px;">Bani Park Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Bani Park</span>
+    </div>
+
+    <div class="facility-option-item" data-name="K.M.S.Hospital">
+        <strong style="font-size: 14px;">K.M.S. Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Tilak Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Anurag Nursing Home, Mansarovar">
+        <strong style="font-size: 14px;">Anurag Nursing Home, Mansarovar</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Clinic • Open 24/7</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Anita Maternity Home">
+        <strong style="font-size: 14px;">Anita Maternity Home</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Maternity Care</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Anshu Hospital">
+        <strong style="font-size: 14px;">Anshu Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Bapu Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Anil Hospital">
+        <strong style="font-size: 14px;">Anil Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Moti Dungri Road</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Anita Children's Hospital">
+        <strong style="font-size: 14px;">Anita Children's Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Pediatric Care</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Anand Maternity Hospital">
+        <strong style="font-size: 14px;">Anand Maternity Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Gynaecology Speciality</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Anand Eye Hospital">
+        <strong style="font-size: 14px;">Anand Eye Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • C-Scheme</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Amar Medical and Research Centre">
+        <strong style="font-size: 14px;">Amar Medical and Research Centre</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Mansarovar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Amodh Hospital">
+        <strong style="font-size: 14px;">Amodh Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Raja Park</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Amarnath Allergy And General Hospital">
+        <strong style="font-size: 14px;">Amarnath Allergy And General Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Gopalpura By Pass</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Amar Jain Hospital">
+        <strong style="font-size: 14px;">Amar Jain Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Jawahar Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Satellite Hospital, Sethi Colony , JAIPUR">
+        <strong style="font-size: 14px;">Satellite Hospital, Sethi Colony , JAIPUR</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Sethi Colony</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Dr Roy Chowdary's Institute Of Urology">
+        <strong style="font-size: 14px;">Dr Roy Chowdary's Institute Of Urology</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Urology Speciality</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Radha Nursing Home, Jotwara">
+        <strong style="font-size: 14px;">Radha Nursing Home, Jotwara</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Jhotwara</span>
+    </div>
+
+    <div class="facility-option-item" data-name="R.K.Yadav Memorial Hospital">
+        <strong style="font-size: 14px;">R.K.Yadav Memorial Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Khatipura</span>
+    </div>
+
+    <div class="facility-option-item" data-name="J P Eye Hospital, Jaipur">
+        <strong style="font-size: 14px;">J P Eye Hospital, Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Tonk Road</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Shubham Hospital and Maternity Centre">
+        <strong style="font-size: 14px;">Shubham Hospital and Maternity Centre</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Jhotwara</span>
+    </div>
+
+    <div class="facility-option-item" data-name="J. K. Loan Hospital">
+        <strong style="font-size: 14px;">J. K. Loan Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Adarsh Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="International Fertility and Health Care Centre">
+        <strong style="font-size: 14px;">International Fertility and Health Care Centre</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Fertility Speciality</span>
+    </div>
+
+    <div class="facility-option-item" data-name="J. N. Mishra Memorial Hospital">
+        <strong style="font-size: 14px;">J. N. Mishra Memorial Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Vaishali Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Indowestern Brain and Spine Hospital">
+        <strong style="font-size: 14px;">Indowestern Brain and Spine Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Neurology Speciality</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Holy Family Hospital, Jaipur">
+        <strong style="font-size: 14px;">Holy Family Hospital, Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Jaipur</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Heart and General Hospital">
+        <strong style="font-size: 14px;">Heart and General Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • C-Scheme</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Vardhman Hospital, Jaipur">
+        <strong style="font-size: 14px;">Vardhman Hospital, Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Sodala</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Health Hospital">
+        <strong style="font-size: 14px;">Health Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Mahesh Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Uniara Hospital">
+        <strong style="font-size: 14px;">Uniara Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • J.N.L. Road</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Tyagi Eye Hospital">
+        <strong style="font-size: 14px;">Tyagi Eye Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Queens Road</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Kamdar Children Hospital">
+        <strong style="font-size: 14px;">Kamdar Children Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Civil Lines</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Getwell Poly Clinic and Hospital">
+        <strong style="font-size: 14px;">Getwell Poly Clinic and Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Clinic • J.L.N. Marg</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Advanced Heart Care Center">
+        <strong style="font-size: 14px;">Advanced Heart Care Center</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Cardiac Speciality</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Bhandari Hospital and Research Centre">
+        <strong style="font-size: 14px;">Bhandari Hospital and Research Centre</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Gopalpura ByPass</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Bhiwani Eye Care Centre">
+        <strong style="font-size: 14px;">Bhiwani Eye Care Centre</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Adarsh Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="C.B.L. Memorial Holy Family Hospital">
+        <strong style="font-size: 14px;">C.B.L. Memorial Holy Family Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Jhotwara</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Carewell Hospital">
+        <strong style="font-size: 14px;">Carewell Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Adarsh Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Centre For Sight">
+        <strong style="font-size: 14px;">Centre For Sight</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Malviya Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Government Dental College and Hospital, Jaipur">
+        <strong style="font-size: 14px;">Government Dental College and Hospital, Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Shastri Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Jaipur Fertility Centre">
+        <strong style="font-size: 14px;">Jaipur Fertility Centre</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Bani Park</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Zanana Hospital">
+        <strong style="font-size: 14px;">Zanana Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Chand-Pole Gate</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Jaipur Calgary Eye Hospital">
+        <strong style="font-size: 14px;">Jaipur Calgary Eye Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Malviya Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Jain Hospital, Jaipur">
+        <strong style="font-size: 14px;">Jain Hospital, Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Hospital • Raja Park</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Jain Nursing Home, Jaipur">
+        <strong style="font-size: 14px;">Jain Nursing Home, Jaipur</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Clinic • Shastri Nagar</span>
+    </div>
+
+    <div class="facility-option-item" data-name="Jain Eye Clinic and Hospital">
+        <strong style="font-size: 14px;">Jain Eye Clinic and Hospital</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Clinic • Adarsh Nagar</span>
+    </div>
+
+</div>
 </body>
 </html>

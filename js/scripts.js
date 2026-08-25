@@ -279,283 +279,314 @@ if (themeBtn && themeIcon) {
     }
     
     setTimeout(initChartPagination, 100);
+ /* ==========================================================================
 
-    /* ==========================================================================
-       8. OpenStreetMap & Overpass Integration (MUJ - Instant Load + Cache)
-       ========================================================================== */
-    let mapInitialized = false;
-    let leafletMap = null;
-    const CACHE_KEY = 'muj_medical_places_cache';
-    const CACHE_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 Hours
+   8. OpenStreetMap & Overpass
 
-    // Known fallback facilities near MUJ
-    const INSTANT_MUJ_FACILITIES = [
-        { lat: 26.8425, lon: 75.5645, name: "MUJ Campus Medical Center / Infirmary", type: "Clinic", address: "Dome Building, MUJ Campus, Dahmi Kalan, Jaipur", status: { text: "Open 24/7 (On-Campus)", isOpen: true } },
-        { lat: 26.8216987, lon: 75.5439261, name: "Bharadwaj Hospital", type: "Hospital", address: "Link Road, Bagru, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
-        { lat: 26.8189556, lon: 75.5427620, name: "Agrawal Heart and General Hospital", type: "Hospital", address: "H-158, Old RIICO, Link Road, Behind BSNL Tower, Bagru, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
-        { lat: 26.8186809, lon: 75.5431388, name: "Bagru Nursing Home", type: "Clinic", address: "Link Road, Bagru, Jaipur", status: { text: "Open Today (Est. 09:00 - 20:00)", isOpen: true } },
-        { lat: 26.8151992, lon: 75.5428853, name: "Government Hospital, Bagru", type: "Hospital", address: "Link Road, Near GSSS, Bagru, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
-        { lat: 26.8111712, lon: 75.5430211, name: "Baby Lon Hospital", type: "Hospital", address: "Ajmer Road, Bagru, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
-        { lat: 26.8155027, lon: 75.5433039, name: "Shree Balaji Clinic", type: "Clinic", address: "Adarsh Colony, Bagru, Jaipur", status: { text: "Open Today (Est. 09:00 - 20:00)", isOpen: true } },
-        { lat: 26.8092438, lon: 75.5558792, name: "ESI Dispensary", type: "Clinic", address: "Bagru Industrial Area, Bagru, Jaipur", status: { text: "Open Today (Est. 09:00 - 17:00)", isOpen: true } },
-        { lat: 26.8080340, lon: 75.5423741, name: "Sharma Homeopathic Clinic", type: "Clinic", address: "Bagru, Jaipur", status: { text: "Open Today (Est. 09:00 - 20:00)", isOpen: true } },
-        { lat: 26.8085604, lon: 75.5538166, name: "Namo Clinic", type: "Clinic", address: "Bagru, Jaipur", status: { text: "Open Today (Est. 09:00 - 20:00)", isOpen: true } },
-        { lat: 26.8241018, lon: 75.5440801, name: "Shri Shidhi Clinic", type: "Clinic", address: "Begus Road, Bagru, Jaipur", status: { text: "Open Today (Est. 09:00 - 20:00)", isOpen: true } },
-        { lat: 26.8087639, lon: 75.5539884, name: "Khushi Homoeopathic Clinic", type: "Clinic", address: "Bagru, Jaipur", status: { text: "Open Today (Est. 09:00 - 20:00)", isOpen: true } },
-        { lat: 26.8166904, lon: 75.5441492, name: "Balaji Homoeopathic Clinic", type: "Clinic", address: "Adarsh Colony, Bagru, Jaipur", status: { text: "Open Today (Est. 09:00 - 20:00)", isOpen: true } }
-    ];
+   ========================================================================== */
 
-    function buildAddress(tags) {
-        if (tags['addr:full']) return tags['addr:full'];
-        const parts = [];
-        if (tags['addr:housenumber']) parts.push(tags['addr:housenumber']);
-        if (tags['addr:street']) parts.push(tags['addr:street']);
-        if (tags['addr:suburb'] || tags['suburb']) parts.push(tags['addr:suburb'] || tags['suburb']);
-        if (tags['addr:city']) parts.push(tags['addr:city']);
-        return parts.length > 0 ? parts.join(', ') : 'Dahmi Kalan / MUJ Area, Jaipur';
+let mapInitialized = false;
+window.leafletMap = window.leafletMap || null;
+const CACHE_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 Hours
+
+window.allLayerMarkers = window.allLayerMarkers || [];
+window.addedMarkers = window.addedMarkers || new Set();
+
+// 1. Direct function to safely open the booking modal from popup or UI
+window.openBookingModal = function(facilityName) {
+    window.lastSelectedFacility = facilityName;
+    const modalSubtitle = document.getElementById('booking-facility-subtitle');
+    if (modalSubtitle) modalSubtitle.textContent = `Facility: ${facilityName}`;
+    const bookingModal = document.getElementById('booking-modal');
+    if (bookingModal) bookingModal.style.display = 'flex';
+};
+
+// 2. Expanded list of 22 facilities located within 8km of Central Jaipur
+const INSTANT_JAIPUR_FACILITIES = [
+    { lat: 26.8982, lon: 75.8123, name: "SMS Hospital (Sawai Man Singh)", type: "Hospital", address: "JLN Marg, Ashok Nagar, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8925, lon: 75.8080, name: "Santokba Durlabhji Hospital (SDMH)", type: "Hospital", address: "Bhawani Singh Road, Rambagh Circle, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.9080, lon: 75.7980, name: "Apollo Spectra Hospital", type: "Hospital", address: "C-Scheme, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8970, lon: 75.8150, name: "Soni Hospital", type: "Hospital", address: "38, JLN Marg, Opp. SMS Hospital, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8903, lon: 75.8062, name: "Bhagwan Mahaveer Cancer Hospital", type: "Hospital", address: "Jawahar Lal Nehru Marg, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.9385, lon: 75.7950, name: "Imperial Hospital", type: "Hospital", address: "Shastri Nagar, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.9068, lon: 75.7428, name: "Shalby Multi-Specialty Hospital", type: "Hospital", address: "Chitrakoot, Vaishali Nagar, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.9205, lon: 75.7485, name: "Marudhar Hospital", type: "Hospital", address: "Khatipura Road, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8670, lon: 75.7680, name: "Dhanwantari Hospital", type: "Hospital", address: "New Sanganer Road, Mansarovar, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8624, lon: 75.7875, name: "CK Birla Hospital (RBC)", type: "Hospital", address: "Gopalpura Bypass, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8995, lon: 75.7725, name: "Giri Hospital & Research Center", type: "Hospital", address: "Sodala, Ajmer Road, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.9602, lon: 75.7745, name: "Manipal Hospital", type: "Hospital", address: "Sector 5, Vidhyadhar Nagar, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8580, lon: 75.8110, name: "Apex Hospital", type: "Hospital", address: "Malviya Industrial Area, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8875, lon: 75.8010, name: "Jaipur Hospital", type: "Hospital", address: "Near Tonk Phatak, Lal Kothi, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8520, lon: 75.8050, name: "Fortis Escorts Hospital", type: "Hospital", address: "JLN Marg, Malviya Nagar, Jaipur", status: { text: "Open 24/7 (Emergency Service)", isOpen: true } },
+    { lat: 26.8810, lon: 75.7710, name: "Sanjeevani Hospital & Clinic", type: "Clinic", address: "New Sanganer Road, Sodala, Jaipur", status: { text: "Open Today (09:00 - 21:00)", isOpen: true } },
+    { lat: 26.8950, lon: 75.8230, name: "MedPlus Pharmacy - Raja Park", type: "Pharmacy", address: "Raja Park, Jaipur", status: { text: "Open Today (08:00 - 23:00)", isOpen: true } },
+    { lat: 26.9110, lon: 75.7480, name: "Wellness Pharmacy & Clinic", type: "Pharmacy", address: "Amrapali Circle, Vaishali Nagar, Jaipur", status: { text: "Open Today (08:00 - 22:30)", isOpen: true } },
+    { lat: 26.9180, lon: 75.8100, name: "Apollo Pharmacy - MI Road", type: "Pharmacy", address: "MI Road, Near Panch Batti, Jaipur", status: { text: "Open Today (08:00 - 23:00)", isOpen: true } },
+    { lat: 26.9100, lon: 75.8000, name: "MedPlus Pharmacy - C-Scheme", type: "Pharmacy", address: "Sardar Patel Marg, C-Scheme, Jaipur", status: { text: "Open Today (08:00 - 22:30)", isOpen: true } },
+    { lat: 26.9215, lon: 75.7950, name: "City Health Care Clinic", type: "Clinic", address: "MI Road, Jaipur", status: { text: "Open Today (09:00 - 21:00)", isOpen: true } },
+    { lat: 26.8830, lon: 75.7600, name: "Tagore Hospital & Clinic", type: "Clinic", address: "Tagore Nagar, Ajmer Road, Jaipur", status: { text: "Open Today (09:00 - 20:00)", isOpen: true } }
+];
+
+function buildAddress(tags) {
+    if (tags['addr:full']) return tags['addr:full'];
+    const parts = [];
+    if (tags['addr:housenumber']) parts.push(tags['addr:housenumber']);
+    if (tags['addr:street']) parts.push(tags['addr:street']);
+    if (tags['addr:suburb'] || tags['suburb']) parts.push(tags['addr:suburb'] || tags['suburb']);
+    if (tags['addr:city']) parts.push(tags['addr:city']);
+    return parts.length > 0 ? parts.join(', ') : 'Central Jaipur';
+}
+
+function evaluateOpeningHours(openingHoursStr, facilityType = '') {
+    const typeLower = facilityType.toLowerCase();
+    if (openingHoursStr) {
+        const clean = openingHoursStr.trim();
+        if (clean === '24/7') return { text: 'Open (24/7)', isOpen: true };
+        const match = clean.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+        if (match) {
+            const now = new Date();
+            const currentMins = now.getHours() * 60 + now.getMinutes();
+            const startMins = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+            const endMins = parseInt(match[3], 10) * 60 + parseInt(match[4], 10);
+            const isOpen = currentMins >= startMins && currentMins <= endMins;
+            return {
+                text: isOpen ? `Open Now (${clean})` : `Closed Now (${clean})`,
+                isOpen
+            };
+        }
+        return { text: `${clean}`, isOpen: true };
     }
-
-    function evaluateOpeningHours(openingHoursStr, facilityType = '') {
-        const typeLower = facilityType.toLowerCase();
-        if (openingHoursStr) {
-            const clean = openingHoursStr.trim();
-            if (clean === '24/7') return { text: 'Open (24/7)', isOpen: true };
-            const match = clean.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
-            if (match) {
-                const now = new Date();
-                const currentMins = now.getHours() * 60 + now.getMinutes();
-                const startMins = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
-                const endMins = parseInt(match[3], 10) * 60 + parseInt(match[4], 10);
-                const isOpen = currentMins >= startMins && currentMins <= endMins;
-                return {
-                    text: isOpen ? `Open Now (${clean})` : `Closed Now (${clean})`,
-                    isOpen
-                };
-            }
-            return { text: `${clean}`, isOpen: true };
-        }
-        if (typeLower.includes('hospital')) {
-            return { text: 'Open 24/7 (Emergency Service)', isOpen: true };
-        } else if (typeLower.includes('pharmacy')) {
-            return { text: 'Open Today (Est. 08:00 - 22:00)', isOpen: true };
-        } else {
-            return { text: 'Open Today (Est. 09:00 - 20:00)', isOpen: true };
-        }
+    if (typeLower.includes('hospital')) {
+        return { text: 'Open 24/7 (Emergency Service)', isOpen: true };
+    } else if (typeLower.includes('pharmacy')) {
+        return { text: 'Open Today (Est. 08:00 - 22:00)', isOpen: true };
+    } else {
+        return { text: 'Open Today (Est. 09:00 - 20:00)', isOpen: true };
     }
+}
 
-    function initMap() {
-        const mapContainer = document.getElementById('osm-map');
-        if (!mapContainer) return;
-        
-        if (mapInitialized && leafletMap) {
-            setTimeout(() => leafletMap.invalidateSize(), 200);
-            return;
-        }
+window.clearOldMapMarkers = () => {
+    if (window.leafletMap) {
+        window.allLayerMarkers.forEach(m => window.leafletMap.removeLayer(m));
+    }
+    window.allLayerMarkers = [];
+    window.addedMarkers.clear();
+};
 
-        const centerLat = 26.8439;
-        const centerLng = 75.5652;
-        leafletMap = L.map('osm-map').setView([centerLat, centerLng], 13);
+function initMap() {
+    const mapContainer = document.getElementById('osm-map');
+    if (!mapContainer) return;
+    
+    const centerLat = 26.9124;
+    const centerLng = 75.7873; 
+    const RADIUS_METERS = 8000;
+    const MAX_MARKERS = 50;
+    const centerPoint = L.latLng(centerLat, centerLng);
+
+    const CACHE_KEY = `jaipur_central_8km_v3`;
+
+    if (!window.leafletMap) {
+        window.leafletMap = L.map('osm-map').setView([centerLat, centerLng], 12);
         
         const isLightTheme = document.body.classList.contains('light-theme');
         const lightTiles = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
         const darkTiles = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-        
+
         window.mapTileLayer = L.tileLayer(isLightTheme ? lightTiles : darkTiles, {
             maxZoom: 19,
             attribution: '&copy; <a href="https://carto.com/">CARTO</a>'
-        }).addTo(leafletMap);
+        }).addTo(window.leafletMap);
+
+        setTimeout(() => {
+            if (window.leafletMap) window.leafletMap.invalidateSize();
+        }, 200);
 
         L.circle([centerLat, centerLng], {
             color: '#6D28D9',
             fillColor: '#6D28D9',
             fillOpacity: 0.05,
-            radius: 8000
-        }).addTo(leafletMap);
+            radius: RADIUS_METERS
+        }).addTo(window.leafletMap);
+    } else {
+        window.leafletMap.setView([centerLat, centerLng], 12);
+    }
 
-        const setSafeText = (id, text) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = text;
-        };
+    const setSafeText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    };
 
-        // Facility Click Handler for Details Cards
-        let currentFacilityCoords = { lat: 26.8425, lon: 75.5645 };
+    const selectFacility = (name, type, address, statusInfo, lat = centerLat, lon = centerLng) => {
+        setSafeText('facility-name', name);
+        setSafeText('facility-type', type);
+        setSafeText('facility-status', statusInfo.text.replace(/^[^\w]+/, '').trim());
+        setSafeText('facility-address', address);
 
-        const selectFacility = (name, type, address, statusInfo, lat = 26.8425, lon = 75.5645) => {
-            currentFacilityCoords = { lat, lon };
-
-            setSafeText('facility-name', name);
-            setSafeText('facility-type', type);
-            setSafeText('facility-status', statusInfo.text.replace(/^[^\w]+/, '').trim());
-            setSafeText('facility-address', address);
-
-            // Update Box Icon Wrapper with Dynamic Colors and Icons
-            const iconWrapper = document.getElementById('facility-icon-wrapper');
-            const iconSpan = document.getElementById('facility-icon');
-            if (iconWrapper && iconSpan) {
-                const typeLower = type.toLowerCase();
-                iconWrapper.className = 'box-icon-wrapper'; // Reset class
-                iconSpan.className = 'dynamic-facility-icon'; // Reset class
-                
-                if (typeLower.includes('hospital')) {
-                    iconSpan.textContent = '+'; // Geometric bold plus
-                    iconSpan.classList.add('hospital-plus-icon');
-                    iconWrapper.classList.add('icon-type-hospital');
-                } else if (typeLower.includes('clinic') || typeLower.includes('pharmacy') || typeLower.includes('dispensary')) {
-                    iconSpan.textContent = 'pill'; // Material pill
-                    iconSpan.classList.add('material-symbols-rounded');
-                    iconWrapper.classList.add('icon-type-clinic');
-                } else {
-                    iconSpan.textContent = 'medical_services'; // Material suitcase
-                    iconSpan.classList.add('material-symbols-rounded');
-                    iconWrapper.classList.add('icon-type-default');
-                }
-            }
-
-            // Update Timing Box and Dot
-            const timingWrapper = document.getElementById('timing-wrapper');
-            const statusDot = document.getElementById('facility-status-dot');
+        const iconWrapper = document.getElementById('facility-icon-wrapper');
+        const iconSpan = document.getElementById('facility-icon');
+        if (iconWrapper && iconSpan) {
+            const typeLower = type.toLowerCase();
+            iconWrapper.className = 'box-icon-wrapper';
+            iconSpan.className = 'dynamic-facility-icon';
             
-            if (timingWrapper && statusDot) {
-                if (statusInfo.isOpen) {
-                    statusDot.className = 'status-dot glowing open';
-                    timingWrapper.className = 'box-icon-wrapper timing-open';
-                } else {
-                    statusDot.className = 'status-dot glowing closed';
-                    timingWrapper.className = 'box-icon-wrapper timing-closed';
-                }
-            }
-
-            // Map Buttons Interactivity
-            const callBtn = document.getElementById('call-now-btn');
-            if (callBtn) callBtn.onclick = () => alert(`Calling ${name}...`);
-
-            const openMapsBtn = document.getElementById('open-maps-btn');
-            if (openMapsBtn) {
-                openMapsBtn.onclick = () => {
-                    window.open(`https://www.google.com/maps?q=${lat},${lon}`, '_blank');
-                };
-            }
-
-            const bookBtn = document.getElementById('book-appointment-btn');
-            if (bookBtn) {
-                bookBtn.disabled = false;
-                bookBtn.style.opacity = '1';
-                bookBtn.onclick = () => alert(`Appointment request sent to ${name}!`);
-            }
-        };
-
-        const addedMarkers = new Set();
-        
-        const addFastMarker = (lat, lon, name, type, address, statusInfo) => {
-            const key = `${lat.toFixed(4)}_${lon.toFixed(4)}`;
-            if (addedMarkers.has(key)) return; 
-            addedMarkers.add(key);
-            
-            const markerColor = type.toLowerCase().includes('hospital') ? '#DC2626' : 
-                                 type.toLowerCase().includes('pharmacy') ? '#16A34A' : '#6D28D9';
-                                 
-            const marker = L.circleMarker([lat, lon], {
-                radius: 8,
-                fillColor: markerColor,
-                color: '#FFFFFF',
-                weight: 2,
-                opacity: 1,
-                fillOpacity: 0.9
-            }).addTo(leafletMap);
-            
-            marker.bindPopup(`
-                <div style="padding: 4px; font-family: inherit;">
-                    <h4 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600;">${name}</h4>
-                    <p style="margin: 0 0 4px 0; font-size: 12px; color: #666;">${type}</p>
-                    <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 600;">${statusInfo.text}</p>
-                    <button type="button" class="popup-book-btn"
-                        style="background-color: ${markerColor}; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;">
-                        Book Appointment
-                    </button>
-                </div>
-            `);
-            
-            marker.on('click', () => selectFacility(name, type, address, statusInfo, lat, lon));
-            
-            marker.on('popupopen', () => {
-                const popupBtn = document.querySelector('.popup-book-btn');
-                if (popupBtn) popupBtn.onclick = () => alert(`Appointment request sent to ${name}!`);
-            });
-        };
-
-        // 1. Render Local Data Instantly
-        INSTANT_MUJ_FACILITIES.forEach(item => {
-            addFastMarker(item.lat, item.lon, item.name, item.type, item.address, item.status);
-        });
-
-        // 2. Check LocalStorage Cache
-        const cachedDataStr = localStorage.getItem(CACHE_KEY);
-        if (cachedDataStr) {
-            try {
-                const cached = JSON.parse(cachedDataStr);
-                if (Date.now() - cached.timestamp < CACHE_EXPIRY_MS) {
-                    cached.elements.forEach(item => addFastMarker(item.lat, item.lon, item.name, item.type, item.address, item.status));
-                    mapInitialized = true;
-                    setTimeout(() => leafletMap.invalidateSize(), 300);
-                    return;
-                }
-            } catch (e) {
-                localStorage.removeItem(CACHE_KEY);
+            if (typeLower.includes('hospital')) {
+                iconSpan.textContent = '+';
+                iconSpan.classList.add('hospital-plus-icon');
+                iconWrapper.classList.add('icon-type-hospital');
+            } else if (typeLower.includes('clinic') || typeLower.includes('pharmacy') || typeLower.includes('dispensary')) {
+                iconSpan.textContent = 'pill';
+                iconSpan.classList.add('material-symbols-rounded');
+                iconWrapper.classList.add('icon-type-clinic');
+            } else {
+                iconSpan.textContent = 'medical_services';
+                iconSpan.classList.add('material-symbols-rounded');
+                iconWrapper.classList.add('icon-type-default');
             }
         }
 
-        // 3. Optimized Fast Overpass Query
-        const radiusMeters = 8000;
-        const overpassQuery = `[out:json][timeout:5];node["amenity"~"hospital|clinic|doctors|pharmacy"](around:${radiusMeters},${centerLat},${centerLng});out center qt;`;
+        const timingWrapper = document.getElementById('timing-wrapper');
+        const statusDot = document.getElementById('facility-status-dot');
         
-        const apiEndpoints = [
-            'https://overpass.kumi.systems/api/interpreter',
-            'https://overpass-api.de/api/interpreter',
-            'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
-        ];
-
-        const fetchMarkersWithTimeout = async (endpointIndex = 0) => {
-            if (endpointIndex >= apiEndpoints.length) return;
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 5000);
-            try {
-                const url = `${apiEndpoints[endpointIndex]}?data=${encodeURIComponent(overpassQuery)}`;
-                const response = await fetch(url, { signal: controller.signal });
-                clearTimeout(timeoutId);
-                if (!response.ok) throw new Error('Network error');
-                
-                const data = await response.json();
-                if (data.elements && data.elements.length > 0) {
-                    const cacheItems = [];
-                    data.elements.forEach(place => {
-                        const lat = place.lat || (place.center && place.center.lat);
-                        const lon = place.lon || (place.center && place.center.lon);
-                        if (!lat || !lon) return;
-                        
-                        const rawType = place.tags.amenity || 'Medical Center';
-                        const formattedType = rawType.charAt(0).toUpperCase() + rawType.slice(1);
-                        const name = place.tags.name || place.tags['name:en'] || `${formattedType} (MUJ Area)`;
-                        const address = buildAddress(place.tags);
-                        const statusInfo = evaluateOpeningHours(place.tags.opening_hours, formattedType);
-                        
-                        addFastMarker(lat, lon, name, formattedType, address, statusInfo);
-                        cacheItems.push({ lat, lon, name, type: formattedType, address, status: statusInfo });
-                    });
-                    
-                    localStorage.setItem(CACHE_KEY, JSON.stringify({
-                        timestamp: Date.now(),
-                        elements: cacheItems
-                    }));
-                }
-            } catch (err) {
-                fetchMarkersWithTimeout(endpointIndex + 1);
+        if (timingWrapper && statusDot) {
+            if (statusInfo.isOpen) {
+                statusDot.className = 'status-dot glowing open';
+                timingWrapper.className = 'box-icon-wrapper timing-open';
+            } else {
+                statusDot.className = 'status-dot glowing closed';
+                timingWrapper.className = 'box-icon-wrapper timing-closed';
             }
-        };
+        }
+
+        const callBtn = document.getElementById('call-now-btn');
+        if (callBtn) callBtn.onclick = () => alert(`Calling ${name}...`);
+
+        const openMapsBtn = document.getElementById('open-maps-btn');
+        if (openMapsBtn) {
+            openMapsBtn.onclick = () => {
+                window.open(`https://www.google.com/maps?q=${lat},${lon}`, '_blank');
+            };
+        }
+
+        const bookBtn = document.getElementById('book-appointment-btn');
+        if (bookBtn) {
+            bookBtn.disabled = false;
+            bookBtn.style.opacity = '1';
+            bookBtn.onclick = () => window.openBookingModal(name);
+        }
+    };
+
+    const addFastMarker = (lat, lon, name, type, address, statusInfo) => {
+        const itemLatLng = L.latLng(lat, lon);
+        if (centerPoint.distanceTo(itemLatLng) > RADIUS_METERS) return false;
+        if (window.allLayerMarkers.length >= MAX_MARKERS) return false;
+
+        const key = `${parseFloat(lat).toFixed(4)}_${parseFloat(lon).toFixed(4)}`;
+        if (window.addedMarkers.has(key)) return false; 
+        window.addedMarkers.add(key);
         
-        fetchMarkersWithTimeout(0);
-        mapInitialized = true;
-        setTimeout(() => leafletMap.invalidateSize(), 300);
+        const markerColor = type.toLowerCase().includes('hospital') ? '#DC2626' : 
+                            type.toLowerCase().includes('pharmacy') ? '#16A34A' : '#6D28D9';
+                            
+        const marker = L.circleMarker([lat, lon], {
+            radius: 8,
+            fillColor: markerColor,
+            color: '#FFFFFF',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.9
+        }).addTo(window.leafletMap);
+        
+        window.allLayerMarkers.push(marker);
+
+        // Escape facility name safely for inline onclick handler
+        const safeName = name.replace(/'/g, "\\'");
+        
+        marker.bindPopup(`
+            <div style="padding: 4px; font-family: inherit;">
+                <h4 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600;">${name}</h4>
+                <p style="margin: 0 0 4px 0; font-size: 12px; color: #666;">${type}</p>
+                <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 600;">${statusInfo.text}</p>
+                <button type="button" class="popup-book-btn" onclick="window.openBookingModal('${safeName}')"
+                    style="background-color: ${markerColor}; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;">
+                    Book Appointment
+                </button>
+            </div>
+        `);
+        
+        marker.on('click', () => selectFacility(name, type, address, statusInfo, lat, lon));
+        return true;
+    };
+
+    window.clearOldMapMarkers();
+
+    INSTANT_JAIPUR_FACILITIES.forEach(item => {
+        addFastMarker(item.lat, item.lon, item.name, item.type, item.address, item.status);
+    });
+
+    const cachedDataStr = localStorage.getItem(CACHE_KEY);
+    if (cachedDataStr) {
+        try {
+            const cached = JSON.parse(cachedDataStr);
+            if (Date.now() - cached.timestamp < CACHE_EXPIRY_MS && cached.elements.length > 0) {
+                cached.elements.forEach(item => addFastMarker(item.lat, item.lon, item.name, item.type, item.address, item.status));
+                mapInitialized = true;
+                setTimeout(() => window.leafletMap && window.leafletMap.invalidateSize(), 300);
+                return;
+            }
+        } catch (e) {
+            localStorage.removeItem(CACHE_KEY);
+        }
     }
+
+    const overpassQuery = `[out:json][timeout:8];nwr["amenity"~"hospital|clinic|pharmacy"](around:${RADIUS_METERS},${centerLat},${centerLng});out center qt 40;`;
+    
+    const apiEndpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter',
+        'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+    ];
+
+    const fetchMarkersWithTimeout = async (endpointIndex = 0) => {
+        if (endpointIndex >= apiEndpoints.length) return;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+        try {
+            const url = `${apiEndpoints[endpointIndex]}?data=${encodeURIComponent(overpassQuery)}`;
+            const response = await fetch(url, { signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (!response.ok) throw new Error('Network error');
+            
+            const data = await response.json();
+            if (data.elements && data.elements.length > 0) {
+                const cacheItems = [];
+
+                data.elements.forEach(place => {
+                    const lat = place.lat || (place.center && place.center.lat);
+                    const lon = place.lon || (place.center && place.center.lon);
+                    if (!lat || !lon) return;
+
+                    const tags = place.tags || {};
+                    const rawType = tags.amenity || 'Medical Center';
+                    const formattedType = rawType.charAt(0).toUpperCase() + rawType.slice(1);
+                    const name = tags.name || tags['name:en'] || `${formattedType} (Jaipur Area)`;
+                    const address = buildAddress(tags);
+                    const statusInfo = evaluateOpeningHours(tags.opening_hours, formattedType);
+
+                    const added = addFastMarker(lat, lon, name, formattedType, address, statusInfo);
+                    if (added) {
+                        cacheItems.push({ lat, lon, name, type: formattedType, address, status: statusInfo });
+                    }
+                });
+
+                localStorage.setItem(CACHE_KEY, JSON.stringify({
+                    timestamp: Date.now(),
+                    elements: cacheItems
+                }));
+            }
+        } catch (err) {
+            fetchMarkersWithTimeout(endpointIndex + 1);
+        }
+    };
 
     if (document.getElementById('view-maps')?.classList.contains('active')) {
         initMap();
@@ -1015,6 +1046,9 @@ if (themeBtn && themeIcon) {
     }
 });
 
+if (document.getElementById('view-maps')?.classList.contains('active')) {
+    initMap();
+}
 /* ==========================================================================
        9. Docs View Dynamic Folders
        ========================================================================== */
@@ -1064,9 +1098,10 @@ if (themeBtn && themeIcon) {
             }
         });
 
-        // Clear and populate files
-        gridEl.innerHTML = '';
-        
+    // Clear and populate files
+    gridEl.innerHTML = '';
+    
+    if (folderData[folderKey]) {
         folderData[folderKey].forEach(file => {
             gridEl.innerHTML += `
                 <button class="document-link-btn" type="button" onclick="alert('Downloading ${file.name}...')">
@@ -1081,11 +1116,353 @@ if (themeBtn && themeIcon) {
                 </button>
             `;
         });
-    };
+    }
+};
+
+/* ==========================================================================
+   Booking & Text Now Logic (With Map Popup Interception)
+   ========================================================================== */
+
+/* ==========================================================================
+   Global Variables & Helper Functions
+   ========================================================================== */
+let lastSelectedFacility = "Campus Health Center";
+
+function addAppointmentToList(dateString, timeString, locationName, title = 'Medical Appointment') {
+    const container = document.querySelector('.bento-timeline');
+    if (!container) return;
+
+    // Parse month (e.g., AUG) and day (e.g., 25)
+    const dateObj = new Date(dateString);
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     
-    // Initialize default folder on page load
-    setTimeout(() => {
-        if (document.getElementById('folder-contents-grid')) {
-            window.openFolder('rx', 'Prescriptions');
+    const month = isNaN(dateObj) ? 'AUG' : months[dateObj.getMonth()];
+    const day = isNaN(dateObj.getDate()) ? dateString : String(dateObj.getDate()).padStart(2, '0');
+
+    // Generate HTML matching your exact snippet structure
+    const appointmentHTML = `
+        <a href="#" class="timeline-item">
+            <div class="date-block highlight-purple">
+                <span class="month">${month}</span>
+                <span class="day">${day}</span>
+            </div>
+            <div class="timeline-details">
+                <strong>${title}</strong>
+                <span class="subtle">${timeString} • ${locationName}</span>
+            </div>
+            <div class="hover-action">
+                <span class="material-symbols-rounded">add</span>
+            </div>
+        </a>
+    `;
+
+    // Insert before the "Schedule New" button
+    const scheduleBtn = container.querySelector('.add-appointment-btn');
+    if (scheduleBtn) {
+        scheduleBtn.insertAdjacentHTML('beforebegin', appointmentHTML);
+    } else {
+        container.insertAdjacentHTML('beforeend', appointmentHTML);
+    }
+}
+
+// Helper function to sync facility name across modals
+function updateBookingFacilityName(clickedElem) {
+    if (clickedElem) {
+        const dataFacility = clickedElem.getAttribute('data-facility');
+        if (dataFacility) {
+            lastSelectedFacility = dataFacility;
+        } else {
+            const facilityElem = document.getElementById('facility-name');
+            if (facilityElem && facilityElem.textContent.trim() !== '' && facilityElem.textContent !== 'Select a facility') {
+                lastSelectedFacility = facilityElem.textContent.trim();
+            }
         }
-    }, 100);
+    }
+
+    // Sync into Booking Modal
+    const bookingSubtitle = document.getElementById('booking-facility-subtitle');
+    if (bookingSubtitle) {
+        bookingSubtitle.textContent = `Facility: ${lastSelectedFacility}`;
+    }
+
+    // Sync into Text Inquiry Modal
+    const textSubtitle = document.getElementById('text-facility-subtitle');
+    if (textSubtitle) {
+        textSubtitle.textContent = `To: ${lastSelectedFacility}`;
+    }
+
+    // Sync into Emergency Modal
+    const emergencySubtitle = document.getElementById('emergency-facility-subtitle');
+    const emergencyDeskName = document.getElementById('emergency-hospital-name');
+    const fixedHospitalName = "MUJ Campus Medical Center";
+    if (emergencySubtitle) {
+        emergencySubtitle.textContent = `Nearest: ${fixedHospitalName}`;
+    }
+    if (emergencyDeskName) {
+        emergencyDeskName.textContent = `${fixedHospitalName}`;
+    }
+}
+
+/* ==========================================================================
+   1. Universal Click Event Listener
+   ========================================================================== */
+document.addEventListener('click', (e) => {
+    // 🌟 1. HOMESCREEN "Book Appointments" -> Opens Facility Search Selector
+    const homeBookBtn = e.target.closest('#home-book-btn');
+    if (homeBookBtn) {
+        e.preventDefault();
+        const selectorModal = document.getElementById('facility-selector-modal');
+        if (selectorModal) selectorModal.style.display = 'flex';
+        return;
+    }
+
+    // 🌟 2. CLOSE Facility Selector Modal ("X" button)
+    const closeSelectorBtn = e.target.closest('#close-facility-selector');
+    if (closeSelectorBtn) {
+        e.preventDefault();
+        const selectorModal = document.getElementById('facility-selector-modal');
+        if (selectorModal) selectorModal.style.display = 'none';
+        return;
+    }
+
+    // 🌟 3. SELECT A FACILITY from Search List -> Saves it & Opens Calendar Modal
+    const facilityItem = e.target.closest('.facility-option-item');
+    if (facilityItem) {
+        e.preventDefault();
+        const selectedName = facilityItem.getAttribute('data-name');
+        if (selectedName) {
+            lastSelectedFacility = selectedName;
+            // Sync to contact info panel title if present
+            const facilityElem = document.getElementById('facility-name');
+            if (facilityElem) facilityElem.textContent = selectedName;
+        }
+
+        // Close search selector modal
+        const selectorModal = document.getElementById('facility-selector-modal');
+        if (selectorModal) selectorModal.style.display = 'none';
+
+        // Open calendar slot modal with the correct facility loaded
+        updateBookingFacilityName(facilityItem);
+        const bookingModal = document.getElementById('booking-modal');
+        if (bookingModal) bookingModal.style.display = 'flex';
+        return;
+    }
+
+    // A. OPEN Booking Modal (From Homescreen, Dashboard, Contact Info, or Map Popups)
+    const bookBtn = e.target.closest('#dash-book-btn') || 
+                    e.target.closest('#book-appointment-btn') || 
+                    e.target.closest('#book-app-btn') ||
+                    e.target.closest('.map-popup-book-btn');
+
+    if (bookBtn) {
+        e.preventDefault();
+        
+        // Sync facility name
+        updateBookingFacilityName(bookBtn);
+
+        // Open calendar modal directly
+        const bookingModal = document.getElementById('booking-modal');
+        if (bookingModal) bookingModal.style.display = 'flex';
+        return;
+    }
+
+    // B. CLOSE Booking Modal
+    const closeBookingBtn = e.target.closest('#close-booking-modal');
+    if (closeBookingBtn) {
+        e.preventDefault();
+        const bookingModal = document.getElementById('booking-modal');
+        if (bookingModal) bookingModal.style.display = 'none';
+        return;
+    }
+
+    // C. OPEN Text Inquiry Modal ("Text Now" Button)
+    const textBtn = e.target.closest('#text-now-btn');
+    if (textBtn) {
+        e.preventDefault();
+
+        // Sync facility name
+        updateBookingFacilityName(textBtn);
+
+        const textModal = document.getElementById('text-inquiry-modal');
+        const form = document.getElementById('inquiry-form');
+        const successBanner = document.getElementById('inquiry-success-banner');
+
+        if (form) form.style.display = 'block';
+        if (successBanner) successBanner.style.display = 'none';
+        if (textModal) textModal.style.display = 'flex';
+        return;
+    }
+
+    // D. CLOSE Text Inquiry Modal ("X" Button)
+    const closeTextBtn = e.target.closest('#close-text-modal');
+    if (closeTextBtn) {
+        e.preventDefault();
+        const textModal = document.getElementById('text-inquiry-modal');
+        if (textModal) textModal.style.display = 'none';
+        return;
+    }
+
+    // E. OPEN Emergency Contacts Modal ("Emergency Contacts" Button)
+    const emergencyBtn = e.target.closest('#home-emergency-btn');
+    if (emergencyBtn) {
+        e.preventDefault();
+
+        // Sync hospital name into emergency modal
+        updateBookingFacilityName(emergencyBtn);
+
+        const emergencyModal = document.getElementById('emergency-modal');
+        if (emergencyModal) emergencyModal.style.display = 'flex';
+        return;
+    }
+
+    // F. CLOSE Emergency Contacts Modal ("X" Button)
+    const closeEmergencyBtn = e.target.closest('#close-emergency-modal');
+    if (closeEmergencyBtn) {
+        e.preventDefault();
+        const emergencyModal = document.getElementById('emergency-modal');
+        if (emergencyModal) emergencyModal.style.display = 'none';
+        return;
+    }
+
+    // G. Time Slot Selection
+    const slotBtn = e.target.closest('.slot-btn.available');
+    if (slotBtn) {
+        e.preventDefault();
+        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+        slotBtn.classList.add('selected');
+        
+        const confirmBtn = document.getElementById('confirm-booking-btn');
+        if (confirmBtn) confirmBtn.disabled = false;
+        return;
+    }
+
+    
+  // H. Confirm Booking Button
+    const confirmBtn = e.target.closest('#confirm-booking-btn');
+    if (confirmBtn) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        
+        // 1. Get chosen values from modal inputs
+        const selectedDate = document.getElementById('appointment-date')?.value || new Date().toISOString().split('T')[0];
+        const selectedTime = document.querySelector('.slot-btn.selected')?.textContent?.trim() || '10:00 AM';
+        const facilityName = document.getElementById('booking-facility-subtitle')?.textContent?.trim() || lastSelectedFacility;
+
+        // 2. Add appointment to upcoming section UI
+        addAppointmentToList(selectedDate, selectedTime, facilityName);
+
+        alert(`Appointment set for ${facilityName}.`);
+
+        // 3. Close modal and reset state
+        const bookingModal = document.getElementById('booking-modal');
+        if (bookingModal) bookingModal.style.display = 'none';
+
+        confirmBtn.disabled = true;
+        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+        return;
+    }
+});
+/* ==========================================================================
+   2. Text Inquiry Form Submit Handler
+   ========================================================================== */
+document.addEventListener('submit', (e) => {
+    if (e.target.id === 'inquiry-form') {
+        e.preventDefault();
+
+        const form = document.getElementById('inquiry-form');
+        const successBanner = document.getElementById('inquiry-success-banner');
+        const messageInput = document.getElementById('inquiry-message');
+
+        if (form && successBanner) {
+            form.style.display = 'none';
+            successBanner.style.display = 'block';
+
+            // Auto-close modal after 2.5 seconds
+            setTimeout(() => {
+                const textModal = document.getElementById('text-inquiry-modal');
+                if (textModal) textModal.style.display = 'none';
+                if (messageInput) messageInput.value = ''; // Reset message
+            }, 2500);
+        }
+    }
+});
+
+/* ==========================================================================
+   Live Search Filter for Facility Selector Modal
+   ========================================================================== */
+document.addEventListener('input', (e) => {
+    if (e.target.id === 'facility-search-input') {
+        const query = e.target.value.toLowerCase().trim();
+        const items = document.querySelectorAll('.facility-option-item');
+
+        items.forEach(item => {
+            const text = item.textContent.toLowerCase();
+            if (text.includes(query)) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+});
+
+
+/* ==========================================================================
+   3. Date Change & Page Initialization Handlers
+   ========================================================================== */
+// Date Change Handler (Detects Past Dates & Sundays)
+document.addEventListener('change', (e) => {
+    if (e.target.id === 'appointment-date') {
+        if (!e.target.value) return;
+
+        const selectedDate = new Date(e.target.value);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Compare dates without time offset
+
+        const pastWarning = document.getElementById('past-day-warning');
+        const closedWarning = document.getElementById('closed-day-warning');
+        const confirmBtn = document.getElementById('confirm-booking-btn');
+        const slotBtns = document.querySelectorAll('.slot-btn');
+
+        // Reset state
+        if (pastWarning) pastWarning.style.display = 'none';
+        if (closedWarning) closedWarning.style.display = 'none';
+        slotBtns.forEach(btn => btn.classList.remove('selected'));
+        if (confirmBtn) confirmBtn.disabled = true;
+
+        // Check A: Past Date
+        if (selectedDate < today) {
+            if (pastWarning) pastWarning.style.display = 'block';
+            slotBtns.forEach(btn => btn.style.pointerEvents = 'none');
+            return;
+        }
+
+        // Check B: Sunday (0 = Sunday)
+        const dayOfWeek = selectedDate.getUTCDay();
+        if (dayOfWeek === 0) { 
+            if (closedWarning) closedWarning.style.display = 'block';
+            slotBtns.forEach(btn => btn.style.pointerEvents = 'none');
+            return;
+        }
+
+        // Valid date selected! Re-enable time slots
+        slotBtns.forEach(btn => btn.style.pointerEvents = 'auto');
+    }
+});
+
+// Set Minimum Date to TODAY on Page Load
+document.addEventListener('DOMContentLoaded', () => {
+    const dateInput = document.getElementById('appointment-date');
+    if (dateInput) {
+        const todayFormatted = new Date().toISOString().split('T')[0];
+        dateInput.min = todayFormatted;
+    }
+});
+
+// Initialize default folder on page load
+setTimeout(() => {
+    if (document.getElementById('folder-contents-grid') && typeof window.openFolder === 'function') {
+        window.openFolder('rx', 'Prescriptions');
+    }
+}, 100);
+});
